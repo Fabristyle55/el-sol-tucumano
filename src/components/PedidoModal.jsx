@@ -50,7 +50,8 @@ export default function PedidoModal({ modo, carrito, onClose, onCreado, tipoInic
   };
   const mayoristas = clientes.filter((c) => (c.tipo || 'mayorista') === 'mayorista');
   const minoristas = clientes.filter((c) => c.tipo === 'minorista');
-  const minFecha = minorista ? hoy() : manana();
+  // El personal (modo mostrador) puede cargar un pedido mayorista para el mismo día.
+  const minFecha = minorista || modo !== 'web' ? hoy() : manana();
   // Cuenta corriente: solo comercios mayoristas registrados.
   const fichaCliente = modo === 'web' ? miCliente : elegido;
   const conCuenta = !minorista && !!fichaCliente;
@@ -73,7 +74,7 @@ export default function PedidoModal({ modo, carrito, onClose, onCreado, tipoInic
     if (cupon && calc.motivoCupon) { setError(calc.motivoCupon); return; }
     if (modo === 'mostrador' && d.clienteId === '_oc' && !d.ocasional.trim()) { setError('Escribí a nombre de quién es el pedido.'); return; }
     if (modo === 'mostrador' && d.clienteId === '_oc' && d.modoEntrega === 'envio' && !d.direccionOcasional.trim()) { setError('Escribí la dirección de envío o elegí "Retira en el local".'); return; }
-    if (!d.entrega || d.entrega < minFecha) { setError(minorista ? 'La fecha de retiro no puede ser anterior a hoy.' : 'La entrega tiene que ser desde mañana.'); return; }
+    if (!d.entrega || d.entrega < minFecha) { setError(minorista ? 'La fecha de retiro no puede ser anterior a hoy.' : modo !== 'web' ? 'La fecha de entrega no puede ser anterior a hoy.' : 'La entrega tiene que ser desde mañana.'); return; }
     const r = await correr(() => api('crear-pedido', {
       items: lineas.map(([id, cantidad]) => (minorista ? { articuloId: id, cantidad } : { productoId: id, cantidad })),
       entrega: d.entrega, pago: pagoSel, notas: d.notas, modoEntrega: d.modoEntrega, cupon: cupon?.codigo || '',

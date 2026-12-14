@@ -47,9 +47,11 @@ export default endpoint(['gerente', 'mostrador', 'cliente'], async (b, yo) => {
     if (ec.estado === 'vencida' && yo.rol === 'cliente') throw new HttpError(409, `Tenés un saldo vencido de $${ec.saldo.toLocaleString('es-AR')} en tu cuenta corriente. Elegí otra forma de pago o comunicate con el local.`);
   }
 
-  // 2) Fecha: los mayoristas desde mañana (hay que producir); los minoristas pueden retirar hoy.
-  const minFecha = fechaAR(minorista ? 0 : 1);
-  if (!esFecha(b.entrega) || b.entrega < minFecha) throw new HttpError(400, minorista ? 'La fecha de retiro no puede ser anterior a hoy.' : 'La entrega tiene que ser desde mañana.');
+  // 2) Fecha: los minoristas pueden retirar hoy. Los mayoristas que piden por la web, desde mañana
+  //    (hay que producir); el gerente o el mostrador pueden cargar un pedido para el mismo día.
+  const personal = ['gerente', 'mostrador'].includes(yo?.rol);
+  const minFecha = fechaAR(minorista || personal ? 0 : 1);
+  if (!esFecha(b.entrega) || b.entrega < minFecha) throw new HttpError(400, minorista ? 'La fecha de retiro no puede ser anterior a hoy.' : personal ? 'La fecha de entrega no puede ser anterior a hoy.' : 'La entrega tiene que ser desde mañana.');
 
   // 3) Estado inicial
   let estado = 'pendiente';
