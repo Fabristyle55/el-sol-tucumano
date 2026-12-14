@@ -198,3 +198,39 @@ test('cupón: se aplica después de las promos y respeta la compra mínima', () 
 test('rango de días incluye los extremos', () => {
   assert.deepEqual(rangoDias('2026-09-29', '2026-10-02'), ['2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02']);
 });
+
+import { armarResumen, textoResumen } from '../shared/negocio.js';
+
+test('resumen diario junta ventas, cierre, mañana, compras y deuda vencida', () => {
+  const r = armarResumen({
+    dia: '2026-12-14', manana: '2026-12-15',
+    ventas: [{ pago: 'Efectivo', total: 1000 }, { pago: 'Transferencia', total: 500 }, { pago: 'Efectivo', total: 900, anulada: true }],
+    entregados: [{ estado: 'entregado', tipoCliente: 'mayorista', total: 8000, cobrado: 3000, pago: 'Efectivo' }],
+    paraManana: [{ estado: 'confirmado', total: 5000 }, { estado: 'pendiente', total: 2000 }, { estado: 'cancelado', total: 999 }],
+    cierre: { diferencia: -200 },
+    mermas: [{ valor: 300 }],
+    clientes: [{ nombre: 'Kiosco A', saldo: 4000, deudaDesde: '2026-11-01' }, { nombre: 'Kiosco B', saldo: 100, deudaDesde: '2026-12-10' }],
+    insumos: [{ nombre: 'Harina', unidad: 'kg', proyectado: 10, seguridad: 50, sugerido: 75, alerta: true }, { nombre: 'Sal', alerta: false }],
+    articulos: [{ nombre: 'Leche', stock: 1, minimo: 5 }],
+  });
+  assert.equal(r.ventas.cantidad, 2);
+  assert.equal(r.ventas.total, 4500);
+  assert.equal(r.entregas.cantidad, 1);
+  assert.equal(r.manana.cantidad, 2);
+  assert.equal(r.manana.sinConfirmar, 1);
+  assert.equal(r.deudaVencida.cantidad, 1);
+  assert.equal(r.deudaVencida.total, 4000);
+  assert.equal(r.comprar.length, 1);
+  assert.equal(r.despachoBajo.length, 1);
+  const t = textoResumen(r);
+  assert.match(t, /faltan \$200/);
+  assert.match(t, /Harina/);
+  assert.match(t, /1 sin confirmar/);
+});
+
+test('resumen diario sin cierre ni deudas', () => {
+  const r = armarResumen({ dia: '2026-12-14', manana: '2026-12-15' });
+  const t = textoResumen(r);
+  assert.match(t, /todavía no se hizo/);
+  assert.match(t, /sin deuda vencida/);
+});

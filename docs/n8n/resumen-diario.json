@@ -1,0 +1,67 @@
+{
+  "name": "El Sol · Resumen diario al gerente por Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [ { "field": "cronExpression", "expression": "0 22 * * *" } ] }
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Todas las noches 22:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "url": "https://elsoltucumano.netlify.app/.netlify/functions/resumen-diario",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": { "timeout": 30000 }
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Pedir resumen al sistema",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "PEGAR_CHAT_ID_DEL_GERENTE",
+        "text": "={{ $json.texto }}",
+        "additionalFields": { "appendAttribution": false, "parse_mode": "HTML" }
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Enviar Telegram al gerente",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [540, -100]
+    },
+    {
+      "parameters": {
+        "chatId": "PEGAR_CHAT_ID_DEL_GERENTE",
+        "text": "⚠️ Hoy no se pudo armar el resumen del día: el sistema no respondió. Revisá el panel del gerente.",
+        "additionalFields": { "appendAttribution": false }
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Avisar que falló",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [540, 120]
+    }
+  ],
+  "connections": {
+    "Todas las noches 22:00": { "main": [ [ { "node": "Pedir resumen al sistema", "type": "main", "index": 0 } ] ] },
+    "Pedir resumen al sistema": {
+      "main": [
+        [ { "node": "Enviar Telegram al gerente", "type": "main", "index": 0 } ],
+        [ { "node": "Avisar que falló", "type": "main", "index": 0 } ]
+      ]
+    }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "America/Argentina/Buenos_Aires" },
+  "pinData": {}
+}

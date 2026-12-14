@@ -7,6 +7,7 @@ import { useData } from '../data';
 import { cuando, dRel, dShort, fq, hoy, manana, money, sumarDias } from '../util';
 import { costoProducto, estadoCuenta, margen, precioPara, proyeccion, rangoDias, vaAProduccion, vencimiento } from '../../shared/negocio.js';
 import { Cargando, Contador } from '../ui';
+import { api } from '../api';
 
 const COL = { warn: 'var(--warn)', info: 'var(--info)', bad: 'var(--bad)', ok: 'var(--ok)' };
 
@@ -66,6 +67,7 @@ export default function Panel() {
           <Grafico pedidos={d.pedidos} />
         </section>
       </div>
+      <ResumenDiario />
       <Ventas30 />
       <div className="grid2">
         <section className="card"><div className="card-h"><h2>Más pedidos esta semana</h2><span className="muted small">unidades</span></div><Top pedidos={d.pedidos} /></section>
@@ -215,5 +217,29 @@ function Ventas30() {
         </section>
       </div>
     </>
+  );
+}
+
+/** Automatización con n8n: todas las noches n8n pide este resumen y se lo manda al gerente por Telegram. */
+function ResumenDiario() {
+  const [texto, setTexto] = useState('');
+  const [error, setError] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const ver = async () => {
+    setOcupado(true); setError('');
+    try { setTexto((await api('resumen-diario')).texto); } catch (e) { setError(e.message); }
+    setOcupado(false);
+  };
+  const html = texto.replace(/<(?!\/?(b|i)>)[^>]*>/g, '');
+  return (
+    <section className="card">
+      <div className="card-h">
+        <div><h2>Resumen diario por Telegram</h2><p className="muted small" style={{ margin: '2px 0 0' }}>Automatización con n8n: todas las noches a las 22:00 n8n pide este resumen al sistema y se lo manda al gerente por Telegram, sin que nadie haga nada.</p></div>
+        <button className="btn sm" disabled={ocupado} onClick={ver}>Ver el de hoy</button>
+      </div>
+      {error && <div className="note bad" style={{ marginBottom: 10 }}>{error}</div>}
+      {ocupado && <Cargando />}
+      {texto && !ocupado && <div className="small" style={{ whiteSpace: 'pre-line', lineHeight: 1.55, background: 'var(--surface-2)', padding: 14, borderRadius: 8 }} dangerouslySetInnerHTML={{ __html: html }} />}
+    </section>
   );
 }

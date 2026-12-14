@@ -170,3 +170,16 @@ Para una base que ya estaba cargada: `npm run datos-nuevos` crea el usuario repa
    - `RESEND_API_KEY` = la clave de Resend
    - `MAIL_FROM` = por ejemplo `El Sol Siciliano <pedidos@tudominio.com>` (el dominio tiene que estar verificado en Resend; sin dominio propio, Resend solo deja mandar al mail de la cuenta).
 3. Volver a publicar el sitio. Sin estas variables el sistema funciona igual, solo que no manda mails.
+
+## Automatización con n8n: resumen diario al gerente por Telegram
+
+Todas las noches a las 22:00 un flujo de n8n pide al sistema el resumen del día y se lo manda al gerente por Telegram, sin que nadie lo pida: ventas y cobros, cierre de caja, mermas, pedidos de mañana (y cuántos faltan confirmar), insumos que hay que comprar y clientes con deuda vencida.
+
+1. En Netlify, definí la variable `N8N_RESUMEN_KEY` con una clave larga (16 caracteres o más) y volvé a publicar.
+2. En Telegram, hablale a **@BotFather**, creá un bot con `/newbot` y guardá el *token*. Después mandale un mensaje a tu bot y abrí `https://api.telegram.org/bot<TOKEN>/getUpdates` para ver el `chat.id` del gerente.
+3. En n8n, importá `docs/n8n/resumen-diario.json` (*Import from file*).
+4. En el nodo **Pedir resumen al sistema**, creá una credencial *Header Auth* con nombre `x-api-key` y valor igual a `N8N_RESUMEN_KEY`.
+5. En los dos nodos de Telegram, creá la credencial *Telegram API* con el token del bot y reemplazá `PEGAR_CHAT_ID_DEL_GERENTE` por el `chat.id`.
+6. Probalo con **Test workflow** y activalo (*Active*).
+
+El endpoint es `/.netlify/functions/resumen-diario`. Con la clave devuelve `{ dia, texto, resumen }`, guarda una copia en `resumenes/{dia}` y deja constancia en el historial. El gerente también puede ver el resumen desde el panel.
