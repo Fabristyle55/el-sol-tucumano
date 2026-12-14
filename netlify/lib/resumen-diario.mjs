@@ -2,7 +2,7 @@
 // Lee los datos del día y arma el resumen: ventas, cierre de caja, mermas,
 // pedidos de mañana, insumos para comprar y deuda vencida.
 import { db, FieldValue, registrar } from './servidor.mjs';
-import { fechaAR, sumarDias, proyeccion, armarResumen, textoResumen } from '../../shared/negocio.js';
+import { fechaAR, sumarDias, proyeccion, armarResumen, textoResumen, textoComando, normalizarComando, COMANDOS_BOT } from '../../shared/negocio.js';
 
 const datos = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
 
@@ -29,13 +29,17 @@ export async function calcularResumen(dia = fechaAR(0)) {
   return { resumen: r, texto: textoResumen(r) };
 }
 
-/** Lo pide n8n: además de devolverlo, guarda una copia y deja constancia en el historial. */
-export async function resumenParaN8n() {
-  const { resumen, texto } = await calcularResumen();
-  const base = db();
-  await base.runTransaction(async (t) => {
-    t.set(base.doc(`resumenes/${resumen.dia}`), { ...resumen, texto, pedidoPor: 'n8n', fecha: FieldValue.serverTimestamp() });
-    registrar(t, { nombre: 'n8n (automático)', rol: null }, 'Armó el resumen diario para enviárselo al gerente por Telegram');
-  });
-  return { dia: resumen.dia, texto, resumen };
+/** Lo pide n8n cuando alguien le escribe un comando al bot de Telegram. */
+export async function respuestaBot(comando) {
+  const cmd = normalizarComando(comando);
+  const { resumen } = await calcularResumen();
+  const texto = textoComando(resumen, cmd);
+  if (cmd !== '/ayuda') {
+    const base = db();
+    await base.runTransaction(async (t) => {
+      t.set(base.collection('resumenes').doc(), { dia: resumen.dia, comando: cmd, texto, pedidoPor: 'n8n', fecha: FieldValue.serverTimestamp() });
+      registrar(t, { nombre: 'n8n (bot de Telegram)', rol: null }, `Respondió el comando ${cmd} (${COMANDOS_BOT[cmd].toLowerCase()}) por Telegram`);
+    });
+  }
+  return { dia: resumen.dia, comando: cmd, texto };
 }

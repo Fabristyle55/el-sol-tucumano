@@ -220,7 +220,7 @@ function Ventas30() {
   );
 }
 
-/** Automatización con n8n: todas las noches n8n pide este resumen y se lo manda al gerente por Telegram. */
+/** Automatización con n8n: el gerente le escribe al bot de Telegram y n8n le responde con estos datos. */
 function ResumenDiario() {
   const [texto, setTexto] = useState('');
   const [error, setError] = useState('');
@@ -234,7 +234,7 @@ function ResumenDiario() {
   return (
     <section className="card">
       <div className="card-h">
-        <div><h2>Resumen diario por Telegram</h2><p className="muted small" style={{ margin: '2px 0 0' }}>Automatización con n8n: todas las noches a las 22:00 n8n pide este resumen al sistema y se lo manda al gerente por Telegram, sin que nadie haga nada.</p></div>
+        <div><h2>Bot de Telegram del gerente</h2><p className="muted small" style={{ margin: '2px 0 0' }}>Automatización con n8n: el gerente le escribe al bot /resumen, /ventas, /manana, /comprar o /deudas y n8n consulta el sistema y le responde al instante por Telegram.</p></div>
         <button className="btn sm" disabled={ocupado} onClick={ver}>Ver el de hoy</button>
       </div>
       {error && <div className="note bad" style={{ marginBottom: 10 }}>{error}</div>}

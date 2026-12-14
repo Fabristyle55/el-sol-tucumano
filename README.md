@@ -171,15 +171,24 @@ Para una base que ya estaba cargada: `npm run datos-nuevos` crea el usuario repa
    - `MAIL_FROM` = por ejemplo `El Sol Siciliano <pedidos@tudominio.com>` (el dominio tiene que estar verificado en Resend; sin dominio propio, Resend solo deja mandar al mail de la cuenta).
 3. Volver a publicar el sitio. Sin estas variables el sistema funciona igual, solo que no manda mails.
 
-## Automatización con n8n: resumen diario al gerente por Telegram
+## Automatización con n8n: bot de Telegram del gerente
 
-Todas las noches a las 22:00 un flujo de n8n pide al sistema el resumen del día y se lo manda al gerente por Telegram, sin que nadie lo pida: ventas y cobros, cierre de caja, mermas, pedidos de mañana (y cuántos faltan confirmar), insumos que hay que comprar y clientes con deuda vencida.
+El gerente le escribe al bot de Telegram y n8n le responde al instante con datos del sistema en tiempo real:
 
-1. En Netlify, definí la variable `N8N_RESUMEN_KEY` con una clave larga (16 caracteres o más) y volvé a publicar.
-2. En Telegram, hablale a **@BotFather**, creá un bot con `/newbot` y guardá el *token*. Después mandale un mensaje a tu bot y abrí `https://api.telegram.org/bot<TOKEN>/getUpdates` para ver el `chat.id` del gerente.
-3. En n8n, importá `docs/n8n/resumen-diario.json` (*Import from file*).
-4. En el nodo **Pedir resumen al sistema**, creá una credencial *Header Auth* con nombre `x-api-key` y valor igual a `N8N_RESUMEN_KEY`.
-5. En los dos nodos de Telegram, creá la credencial *Telegram API* con el token del bot y reemplazá `PEGAR_CHAT_ID_DEL_GERENTE` por el `chat.id`.
-6. Probalo con **Test workflow** y activalo (*Active*).
+| Comando | Responde |
+|---|---|
+| `/resumen` | Resumen completo del día |
+| `/ventas` | Ventas, cobros, cierre de caja y mermas de hoy |
+| `/manana` | Pedidos para mañana y cuántos faltan confirmar |
+| `/comprar` | Insumos bajo el stock de seguridad y cantidad sugerida |
+| `/deudas` | Clientes con la cuenta corriente vencida |
 
-El endpoint es `/.netlify/functions/resumen-diario`. Con la clave devuelve `{ dia, texto, resumen }`, guarda una copia en `resumenes/{dia}` y deja constancia en el historial. El gerente también puede ver el resumen desde el panel.
+Flujo (`docs/n8n/bot-telegram.json`): *Telegram Trigger* → ¿es el chat del gerente? → *HTTP Request* al sistema → *Telegram* responde. Si el sistema no contesta, avisa; si escribe otra persona, no le da datos.
+
+1. En Netlify, definí la variable `N8N_RESUMEN_KEY` (16 caracteres o más) y volvé a publicar.
+2. En Telegram, creá el bot con **@BotFather** (`/newbot`) y guardá el *token*. Mandale un mensaje y buscá tu `chat.id` en `https://api.telegram.org/bot<TOKEN>/getUpdates`.
+3. En n8n, importá el flujo. Creá la credencial *Telegram API* con el token (en el disparador y en los tres nodos de Telegram) y la credencial *Header Auth* (`x-api-key` = `N8N_RESUMEN_KEY`) en el nodo HTTP.
+4. En el nodo «¿Es el gerente?», reemplazá `PEGAR_CHAT_ID_DEL_GERENTE` por tu `chat.id`.
+5. Activá el flujo (*Active*). n8n tiene que estar en una dirección pública (n8n Cloud, o `n8n start --tunnel` si corre en la PC) para que Telegram le avise.
+
+Cada respuesta queda guardada en `resumenes` y en el historial («n8n (bot de Telegram)»). El gerente también ve el resumen desde el panel.

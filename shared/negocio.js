@@ -314,32 +314,61 @@ export function armarResumen({ dia, manana, ventas = [], entregados = [], paraMa
 }
 
 /** Texto del resumen para Telegram (HTML simple: <b>, <i>). */
-export function textoResumen(r) {
+export function textoResumen(r) { return textoComando(r, '/resumen'); }
+
+export const COMANDOS_BOT = {
+  '/resumen': 'Resumen completo del día',
+  '/ventas': 'Ventas, cobros, cierre de caja y mermas de hoy',
+  '/manana': 'Pedidos para mañana',
+  '/comprar': 'Insumos que hay que comprar',
+  '/deudas': 'Clientes con deuda vencida',
+  '/ayuda': 'Lista de comandos',
+};
+
+/** Normaliza lo que escribió el usuario en Telegram ("/Mañana@ElSolBot" → "/manana"). */
+export function normalizarComando(t) {
+  const c = String(t || '').trim().split(/\s+/)[0].split('@')[0].toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (c === '/start') return '/ayuda';
+  return COMANDOS_BOT[c] ? c : '/ayuda';
+}
+
+/** Arma la respuesta del bot para un comando con el resumen del día. */
+export function textoComando(r, comando = '/resumen') {
   const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-  const L = [];
-  L.push(`<b>☀️ El Sol · Resumen del ${fechaLarga(r.dia)}</b>`);
-  L.push('');
-  L.push(`<b>Ventas y cobros:</b> ${$(r.ventas.total)} (${r.ventas.cantidad} ${r.ventas.cantidad === 1 ? 'venta' : 'ventas'} en el despacho)`);
-  const pagos = Object.entries(r.ventas.porPago).filter(([, v]) => v > 0).map(([k, v]) => `${k} ${$(v)}`);
-  if (pagos.length) L.push(`   ${pagos.join(' · ')}`);
-  L.push(`<b>Pedidos mayoristas entregados:</b> ${r.entregas.cantidad} (${$(r.entregas.total)})`);
-  L.push(r.cierre
-    ? `<b>Cierre de caja:</b> ${r.cierre.diferencia === 0 ? 'sin diferencias ✅' : `${r.cierre.diferencia > 0 ? 'sobran' : 'faltan'} ${$(Math.abs(r.cierre.diferencia))} ⚠️`}`
-    : '<b>Cierre de caja:</b> todavía no se hizo ⚠️');
-  L.push(`<b>Mermas:</b> ${r.mermas.cantidad ? `${r.mermas.cantidad} ${r.mermas.cantidad === 1 ? 'baja' : 'bajas'} por ${$(r.mermas.valor)}` : 'ninguna'}`);
-  L.push('');
-  L.push(`<b>Para mañana (${fechaLarga(r.manana.fecha)}):</b> ${r.manana.cantidad} ${r.manana.cantidad === 1 ? 'pedido' : 'pedidos'} por ${$(r.manana.total)}${r.manana.sinConfirmar ? ` · <b>${r.manana.sinConfirmar} sin confirmar</b>` : ''}`);
-  L.push('');
-  if (r.comprar.length) {
-    L.push(`<b>🛒 Comprar (${r.comprar.length}):</b>`);
+  const cmd = normalizarComando(comando);
+  if (cmd === '/ayuda') {
+    return ['<b>☀️ Bot de El Sol</b>', 'Escribí uno de estos comandos:', '',
+      ...Object.entries(COMANDOS_BOT).map(([k, v]) => `${k} — ${v}`)].join('\n');
+  }
+  const ventas = () => {
+    const L = [`<b>Ventas y cobros:</b> ${$(r.ventas.total)} (${r.ventas.cantidad} ${r.ventas.cantidad === 1 ? 'venta' : 'ventas'} en el despacho)`];
+    const pagos = Object.entries(r.ventas.porPago).filter(([, v]) => v > 0).map(([k, v]) => `${k} ${$(v)}`);
+    if (pagos.length) L.push(`   ${pagos.join(' · ')}`);
+    L.push(`<b>Pedidos mayoristas entregados:</b> ${r.entregas.cantidad} (${$(r.entregas.total)})`);
+    L.push(r.cierre
+      ? `<b>Cierre de caja:</b> ${r.cierre.diferencia === 0 ? 'sin diferencias ✅' : `${r.cierre.diferencia > 0 ? 'sobran' : 'faltan'} ${$(Math.abs(r.cierre.diferencia))} ⚠️`}`
+      : '<b>Cierre de caja:</b> todavía no se hizo ⚠️');
+    L.push(`<b>Mermas:</b> ${r.mermas.cantidad ? `${r.mermas.cantidad} ${r.mermas.cantidad === 1 ? 'baja' : 'bajas'} por ${$(r.mermas.valor)}` : 'ninguna'}`);
+    return L;
+  };
+  const manana = () => [`<b>Para mañana (${fechaLarga(r.manana.fecha)}):</b> ${r.manana.cantidad} ${r.manana.cantidad === 1 ? 'pedido' : 'pedidos'} por ${$(r.manana.total)}${r.manana.sinConfirmar ? ` · <b>${r.manana.sinConfirmar} sin confirmar</b>` : ''}`];
+  const comprar = () => {
+    if (!r.comprar.length) return ['<b>🛒 Insumos:</b> todos sobre el stock de seguridad ✅'];
+    const L = [`<b>🛒 Comprar (${r.comprar.length}):</b>`];
     for (const i of r.comprar.slice(0, 8)) L.push(`   • ${esc(i.nombre)}: quedan ${i.proyectado} ${esc(i.unidad)}, mínimo ${i.seguridad}. Sugerido ${i.sugerido} ${esc(i.unidad)}`);
-  } else L.push('<b>🛒 Insumos:</b> todos sobre el stock de seguridad ✅');
-  if (r.despachoBajo.length) L.push(`<b>Despacho por reponer:</b> ${r.despachoBajo.slice(0, 6).map((a) => esc(a.nombre)).join(', ')}`);
-  if (r.deudaVencida.cantidad) {
-    L.push(`<b>💳 Deuda vencida:</b> ${r.deudaVencida.cantidad} ${r.deudaVencida.cantidad === 1 ? 'cliente' : 'clientes'} por ${$(r.deudaVencida.total)}`);
+    if (r.despachoBajo.length) L.push(`<b>Despacho por reponer:</b> ${r.despachoBajo.slice(0, 6).map((a) => esc(a.nombre)).join(', ')}`);
+    return L;
+  };
+  const deudas = () => {
+    if (!r.deudaVencida.cantidad) return ['<b>💳 Cuentas corrientes:</b> sin deuda vencida ✅'];
+    const L = [`<b>💳 Deuda vencida:</b> ${r.deudaVencida.cantidad} ${r.deudaVencida.cantidad === 1 ? 'cliente' : 'clientes'} por ${$(r.deudaVencida.total)}`];
     for (const c of r.deudaVencida.clientes) L.push(`   • ${esc(c.nombre)}: ${$(c.saldo)} (${c.dias} días)`);
-  } else L.push('<b>💳 Cuentas corrientes:</b> sin deuda vencida ✅');
-  L.push('');
-  L.push('<i>Mensaje automático del sistema El Sol.</i>');
+    return L;
+  };
+  const partes = { '/ventas': [ventas], '/manana': [manana], '/comprar': [comprar], '/deudas': [deudas], '/resumen': [ventas, manana, comprar, deudas] }[cmd];
+  const L = [`<b>☀️ El Sol · ${COMANDOS_BOT[cmd]} · ${fechaLarga(r.dia)}</b>`];
+  for (const f of partes) { L.push(''); L.push(...f()); }
+  L.push('', '<i>Datos en tiempo real del sistema El Sol.</i>');
   return L.join('\n');
 }

@@ -1,0 +1,108 @@
+{
+  "name": "El Sol · Bot de Telegram del gerente",
+  "nodes": [
+    {
+      "parameters": { "updates": ["message"], "additionalFields": {} },
+      "id": "b0000000-0001-4000-8000-000000000001",
+      "name": "Mensaje recibido",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [0, 0],
+      "webhookId": "b0000000-0001-4000-8000-0000000000aa"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose" },
+          "conditions": [
+            {
+              "id": "b0000000-0002-4000-8000-0000000000c1",
+              "leftValue": "={{ String($json.message.chat.id) }}",
+              "rightValue": "PEGAR_CHAT_ID_DEL_GERENTE",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b0000000-0002-4000-8000-000000000002",
+      "name": "¿Es el gerente?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [240, 0]
+    },
+    {
+      "parameters": {
+        "url": "https://elsoltucumano.netlify.app/.netlify/functions/resumen-diario",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": { "parameters": [ { "name": "comando", "value": "={{ $json.message.text }}" } ] },
+        "options": { "timeout": 30000 }
+      },
+      "id": "b0000000-0003-4000-8000-000000000003",
+      "name": "Consultar el sistema",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, -120],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Mensaje recibido').item.json.message.chat.id }}",
+        "text": "={{ $json.texto }}",
+        "additionalFields": { "appendAttribution": false, "parse_mode": "HTML" }
+      },
+      "id": "b0000000-0004-4000-8000-000000000004",
+      "name": "Responder con los datos",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [780, -220]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Mensaje recibido').item.json.message.chat.id }}",
+        "text": "⚠️ El sistema no respondió. Probá de nuevo en un momento.",
+        "additionalFields": { "appendAttribution": false }
+      },
+      "id": "b0000000-0005-4000-8000-000000000005",
+      "name": "Avisar que falló",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [780, -20]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "Este bot es solo para el gerente de El Sol.",
+        "additionalFields": { "appendAttribution": false }
+      },
+      "id": "b0000000-0006-4000-8000-000000000006",
+      "name": "No autorizado",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [500, 140]
+    }
+  ],
+  "connections": {
+    "Mensaje recibido": { "main": [ [ { "node": "¿Es el gerente?", "type": "main", "index": 0 } ] ] },
+    "¿Es el gerente?": {
+      "main": [
+        [ { "node": "Consultar el sistema", "type": "main", "index": 0 } ],
+        [ { "node": "No autorizado", "type": "main", "index": 0 } ]
+      ]
+    },
+    "Consultar el sistema": {
+      "main": [
+        [ { "node": "Responder con los datos", "type": "main", "index": 0 } ],
+        [ { "node": "Avisar que falló", "type": "main", "index": 0 } ]
+      ]
+    }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "America/Argentina/Buenos_Aires" },
+  "pinData": {}
+}
