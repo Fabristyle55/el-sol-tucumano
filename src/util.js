@@ -1,7 +1,7 @@
 import { fechaAR, sumarDias, linkWhatsApp } from '../shared/negocio.js';
 
 export const ROLES = {
-  gerente: { label: 'Gerente', vistas: ['panel', 'despacho', 'pedidos', 'planificacion', 'produccion', 'stock', 'compras', 'recetas', 'productos', 'cuentas', 'promociones', 'reportes', 'historial', 'usuarios', 'recorrido'], rutas: ['reparto', 'entregas', 'comprobante'] },
+  gerente: { label: 'Gerente', vistas: ['panel', 'despacho', 'pedidos', 'planificacion', 'produccion', 'stock', 'compras', 'recetas', 'productos', 'cuentas', 'promociones', 'historial', 'usuarios'], rutas: ['reparto', 'entregas', 'comprobante'] },
   mostrador: { label: 'Mostrador', vistas: ['despacho', 'pedidos', 'productos'], rutas: ['reparto', 'entregas', 'comprobante'] },
   panadero: { label: 'Panadero', vistas: ['produccion', 'recetas'], rutas: [] },
   deposito: { label: 'Depósito', vistas: ['stock', 'compras'], rutas: [] },
@@ -20,10 +20,8 @@ export const VISTAS = {
   recetas: ['Recetas', 'Insumos por unidad de cada producto, su costo y el margen que deja. Son la base del cálculo de producción.'],
   compras: ['Compras', 'Insumos que van a quedar por debajo del stock de seguridad y pedidos a proveedores.'],
   cuentas: ['Cuentas corrientes', 'Saldo de cada comercio mayorista, pagos y deudas vencidas.'],
-  reportes: ['Reportes', 'Ventas por mes, productos más vendidos, consumo de insumos y mayoristas contra minoristas.'],
   historial: ['Historial y respaldos', 'Quién hizo cada cosa en el sistema y cuándo, y las copias de seguridad de los datos.'],
   usuarios: ['Usuarios y clientes', 'Cuentas del personal con su rol, comercios mayoristas y clientes minoristas.'],
-  recorrido: ['Recorrido de demostración', 'Un pedido de punta a punta, paso a paso y con datos reales del sistema, para mostrar cómo funciona.'],
   entregas: ['Entregas del día', 'Tu recorrido: cómo llegar, avisar al cliente, cobrar y marcar cada entrega.'],
   promociones: ['Promociones y cupones', 'Descuentos por cantidad para los comercios y cupones con código.'],
   reparto: ['Hoja de reparto', 'Pedidos con envío del día, ordenados por zona, para imprimir y llevar en el reparto.'],

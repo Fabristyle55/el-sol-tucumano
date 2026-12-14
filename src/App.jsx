@@ -18,9 +18,7 @@ import Productos from './pages/Productos';
 import Despacho from './pages/Despacho';
 import MisPedidos from './pages/MisPedidos';
 import Cuentas from './pages/Cuentas';
-import Reportes from './pages/Reportes';
 import Historial from './pages/Historial';
-import Recorrido from './pages/Recorrido';
 import Reparto from './pages/Reparto';
 import Comprobante from './pages/Comprobante';
 import Entregas from './pages/Entregas';
@@ -29,7 +27,7 @@ import Promociones from './pages/Promociones';
 const PAGINAS = {
   panel: Panel, pedidos: Pedidos, planificacion: Planificacion, produccion: Produccion, stock: Stock,
   despacho: Despacho, productos: Productos, recetas: Recetas, compras: Compras, usuarios: Usuarios, catalogo: Catalogo, 'mis-pedidos': MisPedidos,
-  cuentas: Cuentas, reportes: Reportes, historial: Historial, recorrido: Recorrido, reparto: Reparto, comprobante: Comprobante, entregas: Entregas, promociones: Promociones,
+  cuentas: Cuentas, historial: Historial, reparto: Reparto, comprobante: Comprobante, entregas: Entregas, promociones: Promociones,
 };
 
 export default function App() {

@@ -531,7 +531,7 @@ export function Mas() {
           ? <Fila onClick={async () => { instalar.prompt(); await instalar.userChoice.catch(() => {}); window.__elSolInstalar = null; setInstalar(null); }} titulo="Instalar la app" sub="Queda con su ícono, como cualquier otra app." der={<Ico n="bajar" size={20} />} />
           : <Fila titulo="Instalar la app" sub="Celular: menú del navegador → «Instalar app» o «Agregar a pantalla de inicio». Computadora: ícono de instalar en la barra de direcciones." />)}
         <Fila titulo="Tema claro u oscuro" sub="Se recuerda en este dispositivo." der={<TemaToggle />} />
-        <a className="am-fila toca" href={completa}><div className="am-fila-t"><b>Abrir la página completa</b><span>Reportes, planificación, recetas, usuarios y todo lo demás.</span></div><div className="am-fila-d"><Ico n="externo" size={20} /></div></a>
+        <a className="am-fila toca" href={completa}><div className="am-fila-t"><b>Abrir la página completa</b><span>Planificación, recetas, usuarios y todo lo demás.</span></div><div className="am-fila-d"><Ico n="externo" size={20} /></div></a>
         <Fila onClick={() => signOut(auth)} titulo={<span style={{ color: 'var(--rojo)' }}>Cerrar sesión</span>} der={<Ico n="salir" size={20} />} />
       </div>
       <p className="muted small am-pie">El Sol App · Panificación El Sol Siciliano · Seminario Integrador UTN FRT</p>

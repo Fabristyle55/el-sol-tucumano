@@ -143,10 +143,8 @@ Prueban el cálculo de insumos, las reservas, los faltantes y la proyección de 
 | Pedidos recurrentes | Mis pedidos / Pedidos | "Repetir pedido" y pedido fijo semanal para mayoristas. Una función programada (`pedidos-fijos-cron`) los genera todas las noches a las 20 h como pendientes. |
 | Comprobantes | Pedidos, Mis pedidos, Despacho | Remito, comprobante de reserva y ticket de venta, listos para guardar en PDF. |
 | Avisos por mail | Automático | Mail al cliente cuando se recibe o confirma su pedido y cuando su reserva está lista. Ver abajo cómo activarlo. |
-| Reportes | Reportes | Ventas por mes, productos y reventa más vendidos, consumo de insumos y mayoristas contra minoristas. Exporta a Excel (.xlsx). |
 | Historial de cambios | Historial de cambios | Quién hizo cada acción y cuándo, con búsqueda, filtros y exportación a Excel. No se puede borrar ni modificar. |
 | App instalable (PWA) | Botón "Instalar la app" | Se puede agregar a la pantalla de inicio del celular o la PC y avisa cuando no hay conexión. |
-| Recorrido de demostración | Recorrido de demostración | Un pedido de punta a punta, paso a paso, usando las funciones reales del sistema. Ideal para la presentación. |
 
 ## Funciones agregadas (octubre 2026, segunda tanda)
 
@@ -156,7 +154,7 @@ Prueban el cálculo de insumos, las reservas, los faltantes y la proyección de 
 | Avisos por WhatsApp | Pedidos, Despacho → Reservas, Cuentas corrientes, Entregas | Botón que abre WhatsApp con el mensaje ya armado según el estado del pedido o el saldo de la cuenta. No usa ninguna API ni tiene costo. |
 | Seguimiento del pedido | Mis pedidos | Línea de tiempo con íconos y la hora de cada paso: recibido, confirmado, en el horno, listo, en camino y entregado (o retirado). |
 | Promociones y cupones | Promociones y cupones (gerente), Catálogo, Cargar pedido | Descuento por cantidad (ej.: 10 % llevando 50 o más) que se aplica solo, y cupones con código, compra mínima, vencimiento y límite de usos. El precio final lo calcula siempre el backend. |
-| Gráficos en el Panel | Panel | Ventas de los últimos 30 días por día (mayoristas y minoristas) con comparación contra los 30 anteriores, productos que más facturan y margen de cada producto. |
+| Panel del gerente | Panel | Indicadores del día, lo que requiere su atención, pedidos por día de entrega y el resumen del bot de Telegram. |
 | Campanita de avisos | Arriba a la derecha | Avisos en tiempo real según el rol (pedidos por confirmar, reservas, stock, cuentas vencidas, envíos listos; al cliente, cada cambio de su pedido). Puede mostrar notificaciones del navegador. |
 | Accesibilidad y celular | Toda la app | Botones más grandes en pantallas táctiles, diálogos tipo "hoja" en el celular, enlace "Saltar al contenido", foco ordenado en los diálogos y anuncios para lectores de pantalla. |
 | Respaldo automático | Historial y respaldos | Todos los domingos se guarda una copia completa de la base de datos (Netlify Blobs, se conservan 12). El gerente puede hacer uno al momento y descargarlo en .json. |
