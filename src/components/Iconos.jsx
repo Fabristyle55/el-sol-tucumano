@@ -12,6 +12,7 @@ const P = {
   cuentas: 'M3 6h18v12H3zM3 10h18M7 15h4',
   promociones: 'M9 15l6-6M9.5 9.5h.01M14.5 14.5h.01M3 9V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a3 3 0 0 0 0 6v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4a3 3 0 0 0 0-6z',
   reportes: 'M3 3v18h18M8 17V11M13 17V7M18 17v-4',
+  indicadores: 'M3 3v18h18M7 15l4-4 3 3 6-7M17 7h3v3',
   historial: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
   usuarios: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
   recorrido: 'M5 3l14 9-14 9z',

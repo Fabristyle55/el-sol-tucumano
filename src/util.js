@@ -1,7 +1,7 @@
 import { fechaAR, sumarDias, linkWhatsApp } from '../shared/negocio.js';
 
 export const ROLES = {
-  gerente: { label: 'Gerente', vistas: ['panel', 'despacho', 'pedidos', 'planificacion', 'produccion', 'stock', 'compras', 'recetas', 'productos', 'cuentas', 'promociones', 'historial', 'usuarios'], rutas: ['reparto', 'entregas', 'comprobante'] },
+  gerente: { label: 'Gerente', vistas: ['panel', 'indicadores', 'despacho', 'pedidos', 'planificacion', 'produccion', 'stock', 'compras', 'recetas', 'productos', 'cuentas', 'promociones', 'historial', 'usuarios'], rutas: ['reparto', 'entregas', 'comprobante'] },
   mostrador: { label: 'Mostrador', vistas: ['despacho', 'pedidos', 'productos'], rutas: ['reparto', 'entregas', 'comprobante'] },
   panadero: { label: 'Panadero', vistas: ['produccion', 'recetas'], rutas: [] },
   deposito: { label: 'Depósito', vistas: ['stock', 'compras'], rutas: [] },
@@ -11,6 +11,7 @@ export const ROLES = {
 
 export const VISTAS = {
   panel: ['Panel', 'Lo que pasa hoy en la panadería y lo que necesita tu decisión.'],
+  indicadores: ['Indicadores', 'Los seis indicadores (KPI) de los procesos, mes por mes, contra su meta.'],
   despacho: ['Despacho', 'Venta al público en el local: cobrar, reservas para retirar, stock, caja y lo vendido en el día.'],
   pedidos: ['Pedidos', 'Pedidos mayoristas y reservas minoristas, de la web y del mostrador, con su estado.'],
   planificacion: ['Planificación', 'Cruza los pedidos confirmados con las recetas y calcula los insumos para cada día de entrega.'],

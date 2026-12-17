@@ -6,7 +6,7 @@ import { fechaAR } from '../../shared/negocio.js';
 
 export const COLECCIONES = [
   'usuarios', 'clientes', 'productos', 'insumos', 'pedidos', 'ordenes', 'compras', 'movimientos', 'actividad',
-  'opiniones', 'articulos', 'ventas', 'movDespacho', 'cierres', 'mermas', 'movCuenta', 'pedidosFijos', 'promos', 'contadores',
+  'opiniones', 'articulos', 'ventas', 'movDespacho', 'cierres', 'mermas', 'paradas', 'movCuenta', 'pedidosFijos', 'promos', 'contadores',
 ];
 const MAX_RESPALDOS = 12;
 export const almacen = () => getStore({ name: 'respaldos', consistency: 'strong' });

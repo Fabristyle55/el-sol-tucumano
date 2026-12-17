@@ -2,7 +2,7 @@
 // suma la producción extra para el local, calcula los insumos con las recetas,
 // controla que alcance el stock y genera una orden de producción por producto.
 import { db, endpoint, HttpError, FieldValue, registrar, siguienteNumero, notificar } from '../lib/servidor.mjs';
-import { esFecha, totalesPorProducto, explotar, reservado, faltantes, vaAProduccion } from '../../shared/negocio.js';
+import { esFecha, fechaAR, totalesPorProducto, explotar, reservado, faltantes, vaAProduccion } from '../../shared/negocio.js';
 
 export default endpoint(['gerente'], async (b, yo) => {
   if (!esFecha(b.fecha)) throw new HttpError(400, 'Fecha inválida.');
@@ -32,9 +32,8 @@ export default endpoint(['gerente'], async (b, yo) => {
     if (!ids.length) throw new HttpError(400, 'No hay pedidos confirmados ni producción extra para ese día.');
     const necesario = explotar(totales, productos);
     const falta = faltantes(necesario, insumos, reservado(abiertas.docs.map((d) => d.data())));
-    if (falta.length) {
-      throw new HttpError(409, `No alcanzan: ${falta.map((f) => `${f.nombre} (faltan ${f.falta} ${f.unidad})`).join(', ')}.`, { faltantes: falta });
-    }
+    // Si no alcanzan los insumos, la producción se frena: se registra como parada (indicador).
+    if (falta.length) return { falta };
 
     // 3) Escrituras
     let n = num.valor;
@@ -58,6 +57,14 @@ export default endpoint(['gerente'], async (b, yo) => {
     registrar(t, yo, `Generó ${ids.length} órdenes de producción para el ${b.fecha} (${pedidos.length} pedidos)`);
     return { ordenes: ids.length, pedidos: pedidos.length, fecha: b.fecha };
   });
+  if (res.falta) {
+    const { falta } = res;
+    await base.runTransaction(async (t) => {
+      t.set(base.collection('paradas').doc(), { dia: fechaAR(0), fecha: b.fecha, faltantes: falta, usuario: yo.nombre || yo.email, momento: FieldValue.serverTimestamp() });
+      registrar(t, yo, `No pudo generar la producción del ${b.fecha}: faltan ${falta.map((f) => f.nombre).join(', ')}`);
+    });
+    throw new HttpError(409, `No alcanzan: ${falta.map((f) => `${f.nombre} (faltan ${f.falta} ${f.unidad})`).join(', ')}.`, { faltantes: falta });
+  }
   await notificar('ordenes_generadas', res);
   return res;
 });

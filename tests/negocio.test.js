@@ -1,7 +1,7 @@
 // Pruebas de la lógica de negocio compartida:  npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { explotar, reservado, proyeccion, faltantes, totalesPorProducto, sumarDias } from '../shared/negocio.js';
+import { explotar, reservado, proyeccion, faltantes, totalesPorProducto, sumarDias, indicadoresMes, cobranzaVencida, cumpleMeta, mesesHasta, INDICADORES } from '../shared/negocio.js';
 
 const productos = {
   pf: { id: 'pf', receta: { h000: 0.65, lev: 0.015 } },
@@ -233,4 +233,42 @@ test('resumen diario sin cierre ni deudas', () => {
   const t = textoResumen(r);
   assert.match(t, /todavía no se hizo/);
   assert.match(t, /sin deuda vencida/);
+});
+
+test('indicadores del mes: a tiempo, ciclo, merma, cierres y paradas', () => {
+  const h = 36e5;
+  const r = indicadoresMes('2026-09', {
+    pedidos: [
+      { tipoCliente: 'mayorista', entrega: '2026-09-10', entregadoDia: '2026-09-10', creadoMs: h, entregadoMs: 21 * h },
+      { tipoCliente: 'mayorista', entrega: '2026-09-11', entregadoDia: '2026-09-12', creadoMs: h, entregadoMs: 41 * h }, // tarde
+      { tipoCliente: 'mayorista', entrega: '2026-09-12', entregadoDia: '2026-09-12', intentos: [{ motivo: 'cerrado' }] }, // con intento fallido
+      { tipoCliente: 'mayorista', entrega: '2026-09-13', entregadoDia: '2026-09-13' },
+      { tipoCliente: 'minorista', entrega: '2026-09-13', entregadoDia: '2026-09-13' }, // no cuenta
+      { tipoCliente: 'mayorista', entrega: '2026-10-01', entregadoDia: '2026-10-01' }, // otro mes
+    ],
+    mermas: [{ dia: '2026-09-05', productoId: 'pf', cantidad: 3 }, { dia: '2026-09-06', productoId: null, cantidad: 9 }],
+    ordenes: [{ fecha: '2026-09-05', extra: 12 }, { fecha: '2026-09-06', extra: 8 }, { fecha: '2026-08-30', extra: 50 }],
+    cierres: [{ dia: '2026-09-29', diferencia: 0 }, { dia: '2026-09-30', diferencia: -500 }],
+    paradas: [{ dia: '2026-09-02' }, { dia: '2026-08-02' }],
+  });
+  assert.equal(r.aTiempo.valor, 50); // 2 de 4
+  assert.equal(r.ciclo.valor, 30); // (20 + 40) / 2 horas
+  assert.equal(r.merma.valor, 15); // 3 de 20 (la reventa no cuenta)
+  assert.equal(r.cierres.valor, 50);
+  assert.equal(r.paradas.valor, null); // antes de que existiera el registro
+  assert.equal(indicadoresMes('2026-12', { paradas: [{ dia: '2026-12-02' }] }).paradas.valor, 1);
+});
+
+test('indicadores sin datos quedan vacíos, sin dividir por cero', () => {
+  const r = indicadoresMes('2026-12', {});
+  assert.equal(r.aTiempo.valor, null); assert.equal(r.ciclo.valor, null); assert.equal(r.merma.valor, null); assert.equal(r.cierres.valor, null); assert.equal(r.paradas.valor, 0);
+});
+
+test('cobranza vencida y metas', () => {
+  const c = cobranzaVencida([{ saldo: 30000, deudaDesde: '2026-11-01' }, { saldo: 10000, deudaDesde: '2026-12-10' }, { saldo: 0 }], '2026-12-17');
+  assert.equal(c.valor, 75);
+  const por = Object.fromEntries(INDICADORES.map((i) => [i.id, i]));
+  assert.equal(cumpleMeta(por.aTiempo, 96), true); assert.equal(cumpleMeta(por.merma, 15.7), false);
+  assert.equal(cumpleMeta(por.paradas, 0), true); assert.equal(cumpleMeta(por.ciclo, 12), null);
+  assert.deepEqual(mesesHasta('2026-02', 3), ['2025-12', '2026-01', '2026-02']);
 });

@@ -372,3 +372,76 @@ export function textoComando(r, comando = '/resumen') {
   L.push('', '<i>Datos en tiempo real del sistema El Sol.</i>');
   return L.join('\n');
 }
+
+// ---------- Indicadores (KPI) ----------
+// Los seis indicadores de monitoreo del trabajo de Gestión de Procesos de Negocio.
+// meta: null = meta a definir; { op, valor } = meta fija.
+export const INDICADORES = [
+  { id: 'ciclo', nombre: 'Tiempo de ciclo del pedido', proceso: 'Pedidos', formula: 'Hora de entrega − hora de recepción (promedio)', unidad: 'h', meta: null },
+  { id: 'aTiempo', nombre: 'Pedidos completos y a tiempo', proceso: 'Pedidos', formula: 'Completos y en el día ÷ entregados × 100', unidad: '%', meta: { op: '>=', valor: 95 } },
+  { id: 'cobranza', nombre: 'Cobranza vencida', proceso: 'Pedidos', formula: 'Saldo fuera de plazo ÷ saldo total × 100', unidad: '%', meta: null },
+  { id: 'paradas', nombre: 'Paradas por falta de insumos', proceso: 'Compras', formula: 'Órdenes que no se pudieron generar por falta de insumos, por mes', unidad: '', meta: { op: '<=', valor: 0 } },
+  { id: 'merma', nombre: 'Merma de producto', proceso: 'Venta en el local', formula: 'Unidades de merma ÷ unidades producidas para el local × 100', unidad: '%', meta: { op: '<=', valor: 5 } },
+  { id: 'cierres', nombre: 'Cierres de caja con diferencia', proceso: 'Venta en el local', formula: 'Cierres con diferencia ÷ cierres × 100', unidad: '%', meta: null },
+];
+
+/** Las paradas se registran desde que existe el registro (diciembre de 2026); antes no hay dato. */
+export const PARADAS_DESDE = '2026-12';
+
+/** true si cumple la meta, false si no, null si no hay meta o no hay dato. */
+export function cumpleMeta(indicador, valor) {
+  if (!indicador?.meta || valor == null) return null;
+  return indicador.meta.op === '>=' ? valor >= indicador.meta.valor : valor <= indicador.meta.valor;
+}
+
+/** Los últimos n meses ('AAAA-MM') terminando en mesISO, del más viejo al más nuevo. */
+export function mesesHasta(mesISO, n = 6) {
+  let [y, m] = mesISO.split('-').map(Number);
+  const out = [];
+  for (let k = 0; k < n; k++) { out.unshift(`${y}-${String(m).padStart(2, '0')}`); m -= 1; if (m === 0) { m = 12; y -= 1; } }
+  return out;
+}
+
+const pct = (a, b) => (b > 0 ? Math.round((a / b) * 1000) / 10 : null);
+const nro = (n) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 1 });
+/** El cálculo con los números del mes, por ejemplo "17 ÷ 108 × 100 = 15,7 %". */
+const cuenta = (a, b, v) => (v == null ? null : `${a} ÷ ${b} × 100 = ${nro(v)} %`);
+
+/**
+ * Calcula los indicadores de un mes ('AAAA-MM') con los datos ya leídos.
+ * pedidos: con entregadoDia, entrega, tipoCliente, intentos y, si existen, creadoMs y entregadoMs (milisegundos);
+ * mermas: { dia, productoId, cantidad }; ordenes: { fecha, extra }; cierres: { dia, diferencia }; paradas: { dia }.
+ */
+export function indicadoresMes(mes, { pedidos = [], mermas = [], ordenes = [], cierres = [], paradas = [] }) {
+  const enMes = (dia) => typeof dia === 'string' && dia.slice(0, 7) === mes;
+  const entregados = pedidos.filter((p) => p.tipoCliente !== 'minorista' && enMes(p.entregadoDia));
+  const bien = entregados.filter((p) => p.entregadoDia <= p.entrega && !(p.intentos || []).length);
+  const conHora = entregados.filter((p) => p.creadoMs > 0 && p.entregadoMs > p.creadoMs);
+  const horas = conHora.reduce((s, p) => s + (p.entregadoMs - p.creadoMs) / 36e5, 0);
+  const merma = r3(mermas.filter((m) => m.productoId && enMes(m.dia)).reduce((s, m) => s + (m.cantidad || 0), 0));
+  const producido = ordenes.filter((o) => enMes(o.fecha)).reduce((s, o) => s + (o.extra || 0), 0);
+  const cs = cierres.filter((c) => enMes(c.dia));
+  const conDif = cs.filter((c) => Math.round(c.diferencia || 0) !== 0);
+  const ciclo = conHora.length ? Math.round((horas / conHora.length) * 10) / 10 : null;
+  const aTiempo = pct(bien.length, entregados.length); const vMerma = pct(merma, producido); const vCierres = pct(conDif.length, cs.length);
+  const nParadas = paradas.filter((p) => enMes(p.dia)).length;
+  return {
+    mes,
+    ciclo: { valor: ciclo, calculo: ciclo == null ? null : `${nro(horas)} h ÷ ${conHora.length} ${conHora.length === 1 ? 'pedido' : 'pedidos'} = ${nro(ciclo)} h`, base: conHora.length, detalle: conHora.length ? `${conHora.length} ${conHora.length === 1 ? 'pedido' : 'pedidos'} con hora de recepción y de entrega` : 'ningún pedido con hora de recepción y de entrega' },
+    aTiempo: { valor: aTiempo, calculo: cuenta(bien.length, entregados.length, aTiempo), base: entregados.length, detalle: entregados.length ? `${bien.length} de ${entregados.length} pedidos mayoristas entregados` : 'no hubo entregas mayoristas en el mes' },
+    paradas: mes < PARADAS_DESDE
+      ? { valor: null, calculo: null, base: null, detalle: 'se registran desde diciembre de 2026' }
+      : { valor: nParadas, calculo: `${nParadas} ${nParadas === 1 ? 'parada registrada' : 'paradas registradas'} en el mes`, base: null, detalle: 'veces que no se pudo generar la producción' },
+    merma: { valor: vMerma, calculo: cuenta(nro(merma), producido, vMerma), base: producido, detalle: producido ? `${merma} de ${producido} unidades producidas para el local` : 'no hubo producción para el local en el mes' },
+    cierres: { valor: vCierres, calculo: cuenta(conDif.length, cs.length, vCierres), base: cs.length, detalle: cs.length ? `${conDif.length} de ${cs.length} cierres de caja` : 'no hubo cierres de caja en el mes' },
+  };
+}
+
+/** Cobranza vencida hoy: saldo de las cuentas vencidas sobre el saldo total a cobrar. */
+export function cobranzaVencida(clientes, hoyISO) {
+  const cuentas = clientes.map((c) => estadoCuenta(c, hoyISO)).filter((c) => c.saldo > 0);
+  const total = cuentas.reduce((s, c) => s + c.saldo, 0);
+  const vencido = cuentas.filter((c) => c.estado === 'vencida').reduce((s, c) => s + c.saldo, 0);
+  const valor = pct(vencido, total) ?? 0;
+  return { valor, calculo: total ? `${$(vencido)} ÷ ${$(total)} × 100 = ${nro(valor)} %` : 'no hay saldos a cobrar: 0 %', base: total, vencido, detalle: total ? `${$(vencido)} vencido de ${$(total)} a cobrar` : 'ningún saldo a cobrar' };
+}
