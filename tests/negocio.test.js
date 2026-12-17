@@ -272,3 +272,8 @@ test('cobranza vencida y metas', () => {
   assert.equal(cumpleMeta(por.paradas, 0), true); assert.equal(cumpleMeta(por.ciclo, 12), null);
   assert.deepEqual(mesesHasta('2026-02', 3), ['2025-12', '2026-01', '2026-02']);
 });
+
+test('el tiempo de ciclo corto se muestra en minutos', async () => {
+  const { textoHoras } = await import('../shared/negocio.js');
+  assert.equal(textoHoras(0.25), '15 min'); assert.equal(textoHoras(8.33), '8,3 h');
+});

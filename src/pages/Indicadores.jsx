@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { Cargando, Pill } from '../ui';
 import { MESES, dLarga } from '../util';
-import { INDICADORES, cumpleMeta } from '../../shared/negocio.js';
+import { INDICADORES, cumpleMeta, textoHoras } from '../../shared/negocio.js';
 
 // Monitoreo: los seis indicadores (KPI) de los procesos, con su meta y su evolución.
 const LARGOS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
@@ -15,7 +15,7 @@ const nombreMes = (mes, largo = true) => {
 function formato(ind, valor) {
   if (valor == null) return '—';
   const n = valor.toLocaleString('es-AR', { maximumFractionDigits: 1 });
-  return ind.unidad === '%' ? `${n} %` : ind.unidad === 'h' ? `${n} h` : n;
+  return ind.unidad === '%' ? `${n} %` : ind.unidad === 'h' ? textoHoras(valor) : n;
 }
 
 // Al tocar una tarjeta se abre la pantalla donde está el detalle de ese indicador.

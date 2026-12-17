@@ -404,6 +404,8 @@ export function mesesHasta(mesISO, n = 6) {
 
 const pct = (a, b) => (b > 0 ? Math.round((a / b) * 1000) / 10 : null);
 const nro = (n) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 1 });
+/** Una duración en horas para mostrar: "8,3 h" o, si es menos de una hora, "25 min". */
+export const textoHoras = (h) => (h < 1 ? `${Math.round(h * 60)} min` : `${nro(Math.round(h * 10) / 10)} h`);
 /** El cálculo con los números del mes, por ejemplo "17 ÷ 108 × 100 = 15,7 %". */
 const cuenta = (a, b, v) => (v == null ? null : `${a} ÷ ${b} × 100 = ${nro(v)} %`);
 
@@ -422,12 +424,12 @@ export function indicadoresMes(mes, { pedidos = [], mermas = [], ordenes = [], c
   const producido = ordenes.filter((o) => enMes(o.fecha)).reduce((s, o) => s + (o.extra || 0), 0);
   const cs = cierres.filter((c) => enMes(c.dia));
   const conDif = cs.filter((c) => Math.round(c.diferencia || 0) !== 0);
-  const ciclo = conHora.length ? Math.round((horas / conHora.length) * 10) / 10 : null;
+  const ciclo = conHora.length ? Math.round((horas / conHora.length) * 100) / 100 : null;
   const aTiempo = pct(bien.length, entregados.length); const vMerma = pct(merma, producido); const vCierres = pct(conDif.length, cs.length);
   const nParadas = paradas.filter((p) => enMes(p.dia)).length;
   return {
     mes,
-    ciclo: { valor: ciclo, calculo: ciclo == null ? null : `${nro(horas)} h ÷ ${conHora.length} ${conHora.length === 1 ? 'pedido' : 'pedidos'} = ${nro(ciclo)} h`, base: conHora.length, detalle: conHora.length ? `${conHora.length} ${conHora.length === 1 ? 'pedido' : 'pedidos'} con hora de recepción y de entrega` : 'ningún pedido con hora de recepción y de entrega' },
+    ciclo: { valor: ciclo, calculo: ciclo == null ? null : `${textoHoras(horas)} ÷ ${conHora.length} ${conHora.length === 1 ? 'pedido' : 'pedidos'} = ${textoHoras(ciclo)}`, base: conHora.length, detalle: conHora.length ? `${conHora.length} ${conHora.length === 1 ? 'pedido' : 'pedidos'} con hora de recepción y de entrega` : 'ningún pedido con hora de recepción y de entrega' },
     aTiempo: { valor: aTiempo, calculo: cuenta(bien.length, entregados.length, aTiempo), base: entregados.length, detalle: entregados.length ? `${bien.length} de ${entregados.length} pedidos mayoristas entregados` : 'no hubo entregas mayoristas en el mes' },
     paradas: mes < PARADAS_DESDE
       ? { valor: null, calculo: null, base: null, detalle: 'se registran desde diciembre de 2026' }
