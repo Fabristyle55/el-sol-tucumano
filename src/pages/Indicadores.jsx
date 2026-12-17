@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import { Cargando, Pill } from '../ui';
-import { MESES, dLarga } from '../util';
+import { Cargando, Modal, Pill } from '../ui';
+import GraficoBarras from '../components/GraficoBarras';
+import { MESES, dLarga, money } from '../util';
 import { INDICADORES, cumpleMeta, textoHoras } from '../../shared/negocio.js';
 
 // Monitoreo: los seis indicadores (KPI) de los procesos, con su meta y su evolución.
@@ -20,12 +21,12 @@ function formato(ind, valor) {
 
 // Al tocar una tarjeta se abre la pantalla donde está el detalle de ese indicador.
 const DETALLE = {
-  ciclo: ['/pedidos?f=entregado&t=mayorista', 'Ver pedidos entregados'],
-  aTiempo: ['/pedidos?f=entregado&t=mayorista', 'Ver pedidos entregados'],
-  cobranza: ['/cuentas?f=vencida', 'Ver cuentas vencidas'],
-  paradas: ['/compras', 'Ver compras de insumos'],
-  merma: ['/despacho?t=stock', 'Ver mermas del despacho'],
-  cierres: ['/despacho?t=caja', 'Ver caja del despacho'],
+  ciclo: ['/pedidos?f=entregado&t=mayorista', 'Ver los pedidos entregados'],
+  aTiempo: ['/pedidos?f=entregado&t=mayorista', 'Ver los pedidos entregados'],
+  cobranza: ['/cuentas?f=vencida', 'Ver las cuentas corrientes'],
+  paradas: ['/compras', 'Ver las compras de insumos'],
+  merma: ['/despacho?t=stock', 'Ver las mermas del despacho'],
+  cierres: ['/despacho?t=caja', 'Ver la caja del despacho'],
 };
 
 const textoMeta = (ind) => (!ind.meta ? 'Meta a definir' : `Meta: ${ind.meta.op === '>=' ? '≥' : '≤'} ${ind.meta.valor}${ind.unidad === '%' ? ' %' : ''}`);
@@ -40,6 +41,7 @@ export default function Indicadores() {
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState('');
   const [mes, setMes] = useState(null);
+  const [abierto, setAbierto] = useState(null);
 
   useEffect(() => {
     let vivo = true;
@@ -62,7 +64,7 @@ export default function Indicadores() {
         <div className="card-h">
           <div>
             <h2>{nombreMes(actual.mes)}{esHoy ? ' · en curso' : ''}</h2>
-            <p className="muted small" style={{ margin: '2px 0 0' }}>Seis indicadores para cerrar el ciclo de BPM: miden cada proceso contra su meta con los datos que el sistema ya registra. Tocá una tarjeta para ver de dónde sale el número.</p>
+            <p className="muted small" style={{ margin: '2px 0 0' }}>Seis indicadores para cerrar el ciclo de BPM: miden cada proceso contra su meta con los datos que el sistema ya registra. Tocá una tarjeta para ver su gráfico y de dónde sale el número.</p>
           </div>
           <div className="tabs" role="group" aria-label="Mes">
             {datos.meses.map((m) => (
@@ -74,7 +76,7 @@ export default function Indicadores() {
           {INDICADORES.map((ind) => {
             const v = valorDe(ind, actual);
             return (
-              <Link className="ind" key={ind.id} to={DETALLE[ind.id][0]}>
+              <div className="ind" key={ind.id} role="button" tabIndex={0} aria-haspopup="dialog" onClick={() => setAbierto(ind)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setAbierto(ind); } }}>
                 <div className="ind-top"><span className="chip">{ind.proceso}</span><Pill e={estado(ind, v.valor)} /></div>
                 <h3>{ind.nombre}</h3>
                 <div className="ind-v num">{formato(ind, v.valor)}</div>
@@ -86,8 +88,8 @@ export default function Indicadores() {
                   <span className="ind-lbl">Cálculo{ind.id === 'cobranza' ? '' : ' del mes'}</span>
                   <span className="num ind-c">{v.calculo || 'Sin datos para calcular en el mes'}</span>
                 </div>
-                <span className="ind-ir">{DETALLE[ind.id][1]} →</span>
-              </Link>
+                <span className="ind-ir">Ver gráfico →</span>
+              </div>
             );
           })}
         </div>
@@ -121,6 +123,8 @@ export default function Indicadores() {
         <p className="muted small" style={{ margin: '10px 0 0' }}>La cobranza vencida es una foto del saldo actual, por eso solo tiene el valor de hoy. El tiempo de ciclo se mide en los pedidos que tienen registrada la hora de recepción y la de entrega.</p>
       </section>
 
+      {abierto && <DetalleIndicador ind={abierto} datos={datos} actual={actual} valor={valorDe(abierto, actual)} onClose={() => setAbierto(null)} />}
+
       {datos.paradas.length > 0 && (
         <section className="card">
           <div className="card-h"><h2>Paradas registradas</h2><span className="muted small">Cuando no alcanzan los insumos, Planificación no puede generar la producción.</span></div>
@@ -130,5 +134,65 @@ export default function Indicadores() {
         </section>
       )}
     </>
+  );
+}
+
+/** Gráfico de un indicador: día por día del mes elegido y mes por mes, con el botón al detalle. */
+function DetalleIndicador({ ind, datos, actual, valor, onClose }) {
+  const fmt = ind.unidad === '%' ? (v) => `${v.toLocaleString('es-AR', { maximumFractionDigits: 1 })} %` : ind.unidad === 'h' ? textoHoras : (v) => v.toLocaleString('es-AR');
+  const tope = ind.unidad === '%' ? 100 : null;
+  const dia = (d) => Number(d.slice(8));
+  const esCierre = ind.id === 'cierres';
+  const diario = actual.dias.map((d) => ({ clave: d.dia, etiqueta: String(dia(d.dia)), titulo: dLarga(d.dia), valor: (esCierre ? d.cierre : d[ind.id]) ?? null }));
+  const hayDiario = diario.some((p) => p.valor != null);
+  const mensual = datos.meses.map((m) => ({ clave: m.mes, etiqueta: nombreMes(m.mes, false), titulo: nombreMes(m.mes), valor: m[ind.id]?.valor ?? null }));
+  const [ruta, texto] = DETALLE[ind.id];
+  return (
+    <Modal titulo={ind.nombre} onClose={onClose} ancho={780}>
+      <div className="ind-modal-top">
+        <span className="ind-v num">{formato(ind, valor.valor)}</span>
+        <Pill e={estado(ind, valor.valor)} />
+        <span className="muted small">{textoMeta(ind)} · {ind.id === 'cobranza' ? 'foto de hoy' : nombreMes(actual.mes)}</span>
+      </div>
+      {ind.id === 'cobranza' ? (
+        <section className="graf-sec">
+          <h3>Saldo a cobrar por comercio</h3>
+          {valor.porCliente?.length ? (
+            <>
+              <div className="saldos">{valor.porCliente.slice(0, 8).map((c) => (
+                <div className="saldo-fila" key={c.nombre}>
+                  <span title={c.nombre} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.nombre}</span>
+                  <span className="saldo-barra" style={{ width: `${Math.max(2, (c.saldo / valor.porCliente[0].saldo) * 100)}%`, background: c.vencida ? 'var(--rojo)' : 'var(--verde)' }} />
+                  <span className="num" style={{ fontWeight: 600 }}>{money(c.saldo)}</span>
+                </div>
+              ))}</div>
+              <div className="legend"><span style={{ '--c': 'var(--verde)' }}>En plazo</span><span style={{ '--c': 'var(--rojo)' }}>Vencida (más de su plazo)</span></div>
+            </>
+          ) : <div className="empty">Ningún comercio tiene saldo a cobrar.</div>}
+        </section>
+      ) : (
+        <>
+          <section className="graf-sec">
+            <h3>{esCierre ? 'Diferencia de caja por día' : 'Día por día'} · {nombreMes(actual.mes)}</h3>
+            {hayDiario
+              ? <GraficoBarras puntos={diario} meta={esCierre ? null : ind.meta} formato={esCierre ? (v) => (v ? `${v > 0 ? '+' : '−'}${money(Math.abs(v))}` : '$0') : fmt} firmado={esCierre} tope={esCierre ? null : tope} etiqueta={`${ind.nombre} por día`} />
+              : <div className="empty">No hay datos día por día en este mes.</div>}
+          </section>
+          <section className="graf-sec">
+            <h3>Mes por mes · últimos seis meses</h3>
+            <GraficoBarras puntos={mensual} meta={ind.meta} formato={fmt} tope={tope} alto={180} etiqueta={`${ind.nombre} por mes`} />
+          </section>
+        </>
+      )}
+      <div className="ind-f">
+        <span className="ind-lbl">Fórmula</span><span>{ind.formula}</span>
+        <span className="ind-lbl">Cálculo{ind.id === 'cobranza' ? '' : ` · ${nombreMes(actual.mes)}`}</span>
+        <span className="num ind-c">{valor.calculo || 'Sin datos para calcular en el mes'}</span>
+      </div>
+      <div className="ind-modal-pie">
+        <span className="muted small">El detalle muestra los registros de los que sale este número.</span>
+        <div className="row"><button className="btn" onClick={onClose}>Cerrar</button><Link className="btn primary" to={ruta}>{texto} →</Link></div>
+      </div>
+    </Modal>
   );
 }

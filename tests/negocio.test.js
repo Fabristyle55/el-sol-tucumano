@@ -277,3 +277,15 @@ test('el tiempo de ciclo corto se muestra en minutos', async () => {
   const { textoHoras } = await import('../shared/negocio.js');
   assert.equal(textoHoras(0.25), '15 min'); assert.equal(textoHoras(8.33), '8,3 h');
 });
+
+test('serie día por día del mes para los gráficos', async () => {
+  const { indicadoresDias } = await import('../shared/negocio.js');
+  const dias = indicadoresDias('2026-09', {
+    mermas: [{ dia: '2026-09-02', productoId: 'pf', cantidad: 3 }], ordenes: [{ fecha: '2026-09-02', extra: 12 }],
+    cierres: [{ dia: '2026-09-03', diferencia: -500 }],
+    pedidos: [{ tipoCliente: 'mayorista', entrega: '2026-09-02', entregadoDia: '2026-09-02' }],
+  }, '2026-09-05');
+  assert.equal(dias.length, 5);
+  assert.equal(dias[1].merma, 25); assert.equal(dias[1].aTiempo, 100); assert.equal(dias[0].merma, null);
+  assert.equal(dias[2].cierre, -500); assert.equal(dias[1].cierre, null); assert.equal(dias[1].paradas, null);
+});

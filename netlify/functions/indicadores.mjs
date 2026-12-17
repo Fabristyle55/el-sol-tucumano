@@ -1,7 +1,7 @@
 // Indicadores (KPI) del monitoreo: los seis indicadores de los procesos,
 // mes por mes, calculados con los datos que el sistema ya registra.
 import { db, endpoint } from '../lib/servidor.mjs';
-import { fechaAR, mesesHasta, indicadoresMes, cobranzaVencida } from '../../shared/negocio.js';
+import { fechaAR, mesesHasta, indicadoresMes, indicadoresDias, cobranzaVencida } from '../../shared/negocio.js';
 
 const datos = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
 const ms = (v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : v instanceof Date ? v.getTime() : null);
@@ -26,7 +26,7 @@ export default endpoint(['gerente'], async () => {
   const datosMes = { pedidos: ped, mermas, ordenes, cierres, paradas };
   return {
     hoy,
-    meses: meses.map((m) => indicadoresMes(m, datosMes)),
+    meses: meses.map((m) => ({ ...indicadoresMes(m, datosMes), dias: indicadoresDias(m, datosMes, hoy) })),
     cobranza: cobranzaVencida(clientes, hoy),
     paradas: paradas
       .sort((a, b) => (a.dia < b.dia ? 1 : -1))

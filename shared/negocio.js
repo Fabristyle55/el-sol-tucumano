@@ -414,8 +414,9 @@ const cuenta = (a, b, v) => (v == null ? null : `${a} ÷ ${b} × 100 = ${nro(v)}
  * pedidos: con entregadoDia, entrega, tipoCliente, intentos y, si existen, creadoMs y entregadoMs (milisegundos);
  * mermas: { dia, productoId, cantidad }; ordenes: { fecha, extra }; cierres: { dia, diferencia }; paradas: { dia }.
  */
-export function indicadoresMes(mes, { pedidos = [], mermas = [], ordenes = [], cierres = [], paradas = [] }) {
-  const enMes = (dia) => typeof dia === 'string' && dia.slice(0, 7) === mes;
+export function indicadoresMes(mes, { pedidos = [], mermas = [], ordenes = [], cierres = [], paradas = [] }, mesDeParadas = mes) {
+  // mes puede ser 'AAAA-MM' o un día 'AAAA-MM-DD' (para los gráficos día por día).
+  const enMes = (dia) => typeof dia === 'string' && dia.slice(0, mes.length) === mes;
   const entregados = pedidos.filter((p) => p.tipoCliente !== 'minorista' && enMes(p.entregadoDia));
   const bien = entregados.filter((p) => p.entregadoDia <= p.entrega && !(p.intentos || []).length);
   const conHora = entregados.filter((p) => p.creadoMs > 0 && p.entregadoMs > p.creadoMs);
@@ -431,12 +432,30 @@ export function indicadoresMes(mes, { pedidos = [], mermas = [], ordenes = [], c
     mes,
     ciclo: { valor: ciclo, calculo: ciclo == null ? null : `${textoHoras(horas)} ÷ ${conHora.length} ${conHora.length === 1 ? 'pedido' : 'pedidos'} = ${textoHoras(ciclo)}`, base: conHora.length, detalle: conHora.length ? `${conHora.length} ${conHora.length === 1 ? 'pedido' : 'pedidos'} con hora de recepción y de entrega` : 'ningún pedido con hora de recepción y de entrega' },
     aTiempo: { valor: aTiempo, calculo: cuenta(bien.length, entregados.length, aTiempo), base: entregados.length, detalle: entregados.length ? `${bien.length} de ${entregados.length} pedidos mayoristas entregados` : 'no hubo entregas mayoristas en el mes' },
-    paradas: mes < PARADAS_DESDE
+    paradas: mesDeParadas < PARADAS_DESDE
       ? { valor: null, calculo: null, base: null, detalle: 'se registran desde diciembre de 2026' }
       : { valor: nParadas, calculo: `${nParadas} ${nParadas === 1 ? 'parada registrada' : 'paradas registradas'} en el mes`, base: null, detalle: 'veces que no se pudo generar la producción' },
     merma: { valor: vMerma, calculo: cuenta(nro(merma), producido, vMerma), base: producido, detalle: producido ? `${merma} de ${producido} unidades producidas para el local` : 'no hubo producción para el local en el mes' },
     cierres: { valor: vCierres, calculo: cuenta(conDif.length, cs.length, vCierres), base: cs.length, detalle: cs.length ? `${conDif.length} de ${cs.length} cierres de caja` : 'no hubo cierres de caja en el mes' },
   };
+}
+
+/**
+ * Valores día por día de un mes, para los gráficos (hasta hoyISO si es el mes en curso).
+ * cierre: diferencia de caja del día en pesos (null si no hubo cierre).
+ */
+export function indicadoresDias(mes, datos, hoyISO = '9999-12-31') {
+  const [y, m] = mes.split('-').map(Number);
+  const ultimo = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const out = [];
+  for (let d = 1; d <= ultimo; d++) {
+    const dia = `${mes}-${String(d).padStart(2, '0')}`;
+    if (dia > hoyISO) break;
+    const r = indicadoresMes(dia, datos, dia.slice(0, 7));
+    const c = (datos.cierres || []).find((x) => x.dia === dia);
+    out.push({ dia, ciclo: r.ciclo.valor, aTiempo: r.aTiempo.valor, merma: r.merma.valor, paradas: r.paradas.valor, cierre: c ? Math.round(c.diferencia || 0) : null });
+  }
+  return out;
 }
 
 /** Cobranza vencida hoy: saldo de las cuentas vencidas sobre el saldo total a cobrar. */
@@ -445,5 +464,7 @@ export function cobranzaVencida(clientes, hoyISO) {
   const total = cuentas.reduce((s, c) => s + c.saldo, 0);
   const vencido = cuentas.filter((c) => c.estado === 'vencida').reduce((s, c) => s + c.saldo, 0);
   const valor = pct(vencido, total) ?? 0;
-  return { valor, calculo: total ? `${$(vencido)} ÷ ${$(total)} × 100 = ${nro(valor)} %` : 'no hay saldos a cobrar: 0 %', base: total, vencido, detalle: total ? `${$(vencido)} vencido de ${$(total)} a cobrar` : 'ningún saldo a cobrar' };
+  const porCliente = clientes.map((c) => ({ nombre: c.nombre || '', ...estadoCuenta(c, hoyISO) })).filter((c) => c.saldo > 0)
+    .sort((a, b) => b.saldo - a.saldo).map(({ nombre, saldo, estado: e, dias }) => ({ nombre, saldo, vencida: e === 'vencida', dias }));
+  return { valor, calculo: total ? `${$(vencido)} ÷ ${$(total)} × 100 = ${nro(valor)} %` : 'no hay saldos a cobrar: 0 %', base: total, vencido, porCliente, detalle: total ? `${$(vencido)} vencido de ${$(total)} a cobrar` : 'ningún saldo a cobrar' };
 }
